@@ -1,3 +1,31 @@
 spring:
   application:
-    name: demo-gestao-suporte
+    name: support-ai-api
+
+  datasource:
+    url: jdbc:h2:mem:supportdb;DB_CLOSE_DELAY=-1
+    driverClassName: org.h2.Driver
+    username: sa
+    password:
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        options:
+          model: gpt-4o-mini
+          temperature: 0.2
+    mcp:
+      server:
+        name: support-ticket-mcp-server
+        version: 1.0.0
