@@ -7,44 +7,55 @@ import com.example.gestao.suporte.domain.port.in.GetTicketUseCase;
 import com.example.gestao.suporte.domain.port.in.TriageTicketUseCase;
 import com.example.gestao.suporte.domain.port.out.TicketRepositoryPort;
 import com.example.gestao.suporte.infraestructure.ai.agents.SupportTriageAgent;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 
 import java.util.List;
 import java.util.UUID;
 
-
+@Service
 public class TicketApplicationService implements CreateTicketUseCase, GetTicketUseCase, TriageTicketUseCase {
 
     private final TicketRepositoryPort ticketRepository;
     private final SupportTriageAgent triageAgent;
 
-    public TicketApplicationService(TicketRepositoryPort ticketRepository, SupportTriageAgent triageAgent) {
+    public TicketApplicationService(TicketRepositoryPort ticketRepository,@Lazy SupportTriageAgent triageAgent) {
         this.ticketRepository = ticketRepository;
         this.triageAgent = triageAgent;
     }
 
+    @Override
+    @Transactional
     public Ticket createTicket(String title, String description) {
         Ticket ticket = Ticket.create(title, description);
         return ticketRepository.save(ticket);
     }
 
+    @Override
+    @Transactional(readOnly = true)
     public Ticket getById(UUID id) {
-//        return ticketRepository.findById(id)
-//                .orElseThrow(() -> new TicketNotFoundException(id));
-        return null;
+        return ticketRepository.findById(id)
+                .orElseThrow(() -> new TicketNotFoundException(id));
     }
 
+    @Override
+    @Transactional(readOnly = true)
     public List<Ticket> listAll() {
         return ticketRepository.findAll();
     }
 
+    @Override
     public Ticket triageWithAgent(UUID ticketId) {
         // Garante que o ticket existe antes de acionar o LLM
         getById(ticketId);
-        //triageAgent.triageTicket(ticketId);
+        triageAgent.triageTicket(ticketId);
         return getById(ticketId);
     }
 
+    @Override
+    @Transactional
     public Ticket applyTriageDecision(UUID ticketId, Ticket.Priority priority, String summary) {
         Ticket ticket = getById(ticketId);
         ticket.applyTriage(priority, summary);
