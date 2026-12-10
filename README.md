@@ -43,6 +43,10 @@ O sistema segue os princípios da **Arquitetura Hexagonal**:
 - **H2 Database** (banco em memória com console web habilitado)
 - **Maven** (gerenciamento de dependências e build)
 
+## Configuração da chave OpenAI
+
+Antes de iniciar a aplicação, configure `OPENAI_API_KEY` no ambiente de execução com uma chave válida emitida pela OpenAI. Não use o texto literal `${OPENAI_API_KEY}` como valor da variável. A aplicação valida a configuração ao iniciar e informa claramente quando a chave está ausente ou contém um placeholder.
+
 ---
 
 ## Estrutura do Projeto

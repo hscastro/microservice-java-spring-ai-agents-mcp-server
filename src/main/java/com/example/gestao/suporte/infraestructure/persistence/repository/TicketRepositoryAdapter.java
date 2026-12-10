@@ -13,10 +13,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class TicketRepositoryAdapter implements TicketRepositoryPort {
 
-    private final SpringDataTicketRepository jpaRepository;
+    private final com.example.gestao.suporte.infraestructure.persistence.repository.SpringDataTicketRepository jpaRepository;
     private final TicketPersistenceMapper mapper;
 
-    public TicketRepositoryAdapter(SpringDataTicketRepository jpaRepository, TicketPersistenceMapper mapper) {
+    public TicketRepositoryAdapter(com.example.gestao.suporte.infraestructure.persistence.repository.SpringDataTicketRepository jpaRepository, TicketPersistenceMapper mapper) {
         this.jpaRepository = jpaRepository;
         this.mapper = mapper;
     }
