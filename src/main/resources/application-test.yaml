@@ -1,0 +1,9 @@
+app:
+  knowledge:
+    ingestion:
+      enabled: false
+
+spring:
+  ai:
+    openai:
+      api-key: test-api-key
