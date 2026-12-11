@@ -168,7 +168,11 @@ Campos obrigatórios:
 - `title`: texto não vazio, máximo de 200 caracteres.
 - `description`: texto não vazio, máximo de 4000 caracteres.
 
-Chamados com status `RESOLVED` não podem ser atualizados (HTTP `409`).
+Comportamento e retorno:
+
+- Retorna HTTP `200 OK` com os dados atualizados do ticket (`title`, `description` e `updatedAt`).
+- Preserva `id`, `status`, `priority`, `aiSummary` e `createdAt`.
+- Tickets com status `RESOLVED` não podem ser atualizados (HTTP `409`).
 
 ### Executar triagem por IA
 
@@ -181,7 +185,7 @@ Após a triagem, o ticket passa para `TRIAGED`, recebe uma prioridade definida p
 Erros conhecidos são retornados no formato `ProblemDetail`:
 
 - Ticket inexistente: HTTP `404`.
-- Triagem de ticket resolvido: HTTP `409`.
+- Triagem ou atualização de ticket resolvido: HTTP `409`.
 - Payload inválido: HTTP `400`.
 
 ## Agent e RAG
@@ -228,7 +232,7 @@ spring:
         version: 1.0.0
 ```
 
-Essas tools permitem que um cliente MCP crie, liste e triage tickets sem chamar diretamente a API REST.
+Essas tools permitem que um cliente MCP crie, liste, atualize e execute a triagem de tickets sem chamar diretamente a API REST.
 
 ## Console H2
 
