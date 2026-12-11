@@ -6,7 +6,7 @@ O projeto combina Arquitetura Hexagonal, Spring AI, um agente autônomo de triag
 
 ## Funcionalidades
 
-- Criação, consulta e listagem de tickets.
+- Criação, atualização, consulta e listagem de tickets.
 - Triagem automática com OpenAI.
 - Agente que consulta os dados do ticket e runbooks internos.
 - Classificação de prioridade como `LOW`, `MEDIUM`, `HIGH` ou `CRITICAL`.
@@ -26,7 +26,7 @@ src/main/java/com/example/gestao/suporte/
 │   ├── model/                 # Entidade Ticket e enums Status/Priority
 │   ├── exception/             # Exceções de domínio
 │   └── port/
-│       ├── in/                # CreateTicket, GetTicket e TriageTicket
+│       ├── in/                # CreateTicket, GetTicket, UpdateTicket e TriageTicket
 │       └── out/               # Repositório e base de conhecimento
 ├── application/
 │   └── service/               # Orquestração dos casos de uso
@@ -152,6 +152,24 @@ curl http://localhost:8080/api/v1/tickets
 curl http://localhost:8080/api/v1/tickets/{ticketId}
 ```
 
+### Atualizar ticket
+
+```bash
+curl -X PUT http://localhost:8080/api/v1/tickets/{ticketId} \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Falha crítica no checkout",
+    "description": "Os pagamentos retornam HTTP 500 ao finalizar compra com cartão"
+  }'
+```
+
+Campos obrigatórios:
+
+- `title`: texto não vazio, máximo de 200 caracteres.
+- `description`: texto não vazio, máximo de 4000 caracteres.
+
+Chamados com status `RESOLVED` não podem ser atualizados (HTTP `409`).
+
 ### Executar triagem por IA
 
 ```bash
@@ -197,6 +215,7 @@ O servidor MCP WebMVC expõe operações de suporte por tools anotadas com `@Too
 | `createSupportTicket` | Cria um ticket |
 | `listSupportTickets` | Lista todos os tickets |
 | `runTicketTriage` | Executa a triagem por IA |
+| `updateSupportTicket` | Atualiza título e descrição de um ticket |
 
 O nome e a versão do servidor estão configurados em `application.yaml`:
 
