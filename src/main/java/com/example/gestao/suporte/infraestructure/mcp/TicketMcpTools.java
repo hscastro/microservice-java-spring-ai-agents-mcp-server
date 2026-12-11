@@ -7,6 +7,7 @@ import com.example.gestao.suporte.domain.model.Ticket;
 import com.example.gestao.suporte.domain.port.in.CreateTicketUseCase;
 import com.example.gestao.suporte.domain.port.in.GetTicketUseCase;
 import com.example.gestao.suporte.domain.port.in.TriageTicketUseCase;
+import com.example.gestao.suporte.domain.port.in.UpdateTicketUseCase;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -17,15 +18,18 @@ public class TicketMcpTools {
     private final CreateTicketUseCase createTicketUseCase;
     private final GetTicketUseCase getTicketUseCase;
     private final TriageTicketUseCase triageTicketUseCase;
+    private final UpdateTicketUseCase updateTicketUseCase;
 
     public TicketMcpTools(
             CreateTicketUseCase createTicketUseCase,
             GetTicketUseCase getTicketUseCase,
-            TriageTicketUseCase triageTicketUseCase
+            TriageTicketUseCase triageTicketUseCase,
+            UpdateTicketUseCase updateTicketUseCase
     ) {
         this.createTicketUseCase = createTicketUseCase;
         this.getTicketUseCase = getTicketUseCase;
         this.triageTicketUseCase = triageTicketUseCase;
+        this.updateTicketUseCase = updateTicketUseCase;
     }
 
     @Tool(description = "Creates a new support ticket in the system.")
@@ -48,6 +52,16 @@ public class TicketMcpTools {
     ) {
         Ticket triaged = triageTicketUseCase.triageWithAgent(ticketId);
         return TicketSummary.from(triaged);
+    }
+
+    @Tool(description = "Updates the title and description of an existing support ticket.")
+    public TicketSummary updateSupportTicket(
+            @ToolParam(description = "UUID of the ticket to update") UUID ticketId,
+            @ToolParam(description = "Updated ticket title") String title,
+            @ToolParam(description = "Updated problem description") String description
+    ) {
+        Ticket updated = updateTicketUseCase.updateTicket(ticketId, title, description);
+        return TicketSummary.from(updated);
     }
 
     public record TicketSummary(

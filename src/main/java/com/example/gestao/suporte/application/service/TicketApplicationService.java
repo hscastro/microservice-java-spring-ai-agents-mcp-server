@@ -5,6 +5,7 @@ import com.example.gestao.suporte.domain.model.Ticket;
 import com.example.gestao.suporte.domain.port.in.CreateTicketUseCase;
 import com.example.gestao.suporte.domain.port.in.GetTicketUseCase;
 import com.example.gestao.suporte.domain.port.in.TriageTicketUseCase;
+import com.example.gestao.suporte.domain.port.in.UpdateTicketUseCase;
 import com.example.gestao.suporte.domain.port.out.TicketRepositoryPort;
 import com.example.gestao.suporte.infraestructure.ai.agents.SupportTriageAgent;
 import org.springframework.context.annotation.Lazy;
@@ -16,7 +17,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
-public class TicketApplicationService implements CreateTicketUseCase, GetTicketUseCase, TriageTicketUseCase {
+public class TicketApplicationService implements CreateTicketUseCase, GetTicketUseCase, TriageTicketUseCase, UpdateTicketUseCase {
 
     private final TicketRepositoryPort ticketRepository;
     private final SupportTriageAgent triageAgent;
@@ -59,6 +60,14 @@ public class TicketApplicationService implements CreateTicketUseCase, GetTicketU
     public Ticket applyTriageDecision(UUID ticketId, Ticket.Priority priority, String summary) {
         Ticket ticket = getById(ticketId);
         ticket.applyTriage(priority, summary);
+        return ticketRepository.save(ticket);
+    }
+
+    @Override
+    @Transactional
+    public Ticket updateTicket(UUID id, String title, String description) {
+        Ticket ticket = getById(id);
+        ticket.updateDetails(title, description);
         return ticketRepository.save(ticket);
     }
 }

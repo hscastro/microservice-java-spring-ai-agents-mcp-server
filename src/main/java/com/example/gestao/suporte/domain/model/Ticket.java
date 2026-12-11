@@ -16,8 +16,8 @@ public class Ticket {
     }
 
     private final UUID id;
-    private final String title;
-    private final String description;
+    private String title;
+    private String description;
     private Status status;
     private Priority priority;
     private String aiSummary;
@@ -81,6 +81,15 @@ public class Ticket {
         this.priority = Objects.requireNonNull(priority, "priority must not be null");
         this.aiSummary = summary.trim();
         this.status = Status.TRIAGED;
+        this.updatedAt = Instant.now();
+    }
+
+    public void updateDetails(String title, String description) {
+        if (this.status == Status.RESOLVED) {
+            throw new IllegalStateException("Cannot update a resolved ticket");
+        }
+        this.title = validateText(title, "title");
+        this.description = validateText(description, "description");
         this.updatedAt = Instant.now();
     }
 

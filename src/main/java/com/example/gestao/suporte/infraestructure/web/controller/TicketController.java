@@ -4,8 +4,10 @@ import com.example.gestao.suporte.domain.exception.TicketNotFoundException;
 import com.example.gestao.suporte.domain.port.in.CreateTicketUseCase;
 import com.example.gestao.suporte.domain.port.in.GetTicketUseCase;
 import com.example.gestao.suporte.domain.port.in.TriageTicketUseCase;
+import com.example.gestao.suporte.domain.port.in.UpdateTicketUseCase;
 import com.example.gestao.suporte.infraestructure.web.dto.CreateTicketRequest;
 import com.example.gestao.suporte.infraestructure.web.dto.TicketResponse;
+import com.example.gestao.suporte.infraestructure.web.dto.UpdateTicketRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,15 +31,18 @@ public class TicketController {
     private final CreateTicketUseCase createTicketUseCase;
     private final GetTicketUseCase getTicketUseCase;
     private final TriageTicketUseCase triageTicketUseCase;
+    private final UpdateTicketUseCase updateTicketUseCase;
 
     public TicketController(
             CreateTicketUseCase createTicketUseCase,
             GetTicketUseCase getTicketUseCase,
-            TriageTicketUseCase triageTicketUseCase
+            TriageTicketUseCase triageTicketUseCase,
+            UpdateTicketUseCase updateTicketUseCase
     ) {
         this.createTicketUseCase = createTicketUseCase;
         this.getTicketUseCase = getTicketUseCase;
         this.triageTicketUseCase = triageTicketUseCase;
+        this.updateTicketUseCase = updateTicketUseCase;
     }
 
     @PostMapping
@@ -55,6 +61,11 @@ public class TicketController {
     @GetMapping("/{id}")
     public TicketResponse getById(@PathVariable UUID id) {
         return TicketResponse.from(getTicketUseCase.getById(id));
+    }
+
+    @PutMapping("/{id}")
+    public TicketResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateTicketRequest request) {
+        return TicketResponse.from(updateTicketUseCase.updateTicket(id, request.title(), request.description()));
     }
 
     @PostMapping("/{id}/triage")

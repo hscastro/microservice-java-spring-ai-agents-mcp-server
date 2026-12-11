@@ -134,4 +134,29 @@ class TicketApplicationServiceTest {
         assertThat(updated.getAiSummary()).isEqualTo("Degradação severa de latência.");
         verify(ticketRepository).save(ticket);
     }
+
+    @Test
+    void shouldUpdateTicketDetailsAndSave() {
+        Ticket ticket = Ticket.create("Título antigo", "Descrição antiga");
+        when(ticketRepository.findById(ticket.getId())).thenReturn(Optional.of(ticket));
+        when(ticketRepository.save(any(Ticket.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Ticket updated = service.updateTicket(ticket.getId(), "Título atualizado", "Descrição atualizada");
+
+        assertThat(updated.getTitle()).isEqualTo("Título atualizado");
+        assertThat(updated.getDescription()).isEqualTo("Descrição atualizada");
+        verify(ticketRepository).save(ticket);
+    }
+
+    @Test
+    void shouldThrowTicketNotFoundExceptionWhenUpdatingMissingTicket() {
+        UUID missingId = UUID.randomUUID();
+        when(ticketRepository.findById(missingId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.updateTicket(missingId, "Novo título", "Nova descrição"))
+                .isInstanceOf(TicketNotFoundException.class)
+                .hasMessageContaining(missingId.toString());
+
+        verify(ticketRepository, never()).save(any());
+    }
 }
