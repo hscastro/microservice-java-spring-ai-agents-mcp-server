@@ -114,6 +114,12 @@ java -jar target/demo-gestao-suporte-0.0.1-SNAPSHOT.jar --spring.profiles.active
 
 No Windows, use `mvnw.cmd` em vez de `./mvnw`.
 
+## Logs
+
+As requisições REST em `/api/` são registradas com método, caminho, status HTTP e duração. Respostas 4xx são logadas como `WARN`, respostas 5xx como `ERROR` e as demais como `INFO`. O serviço também registra eventos de criação, atualização e triagem; consultas detalhadas ficam em `DEBUG`.
+
+Os logs não incluem corpo da requisição/resposta, parâmetros de query, título, descrição ou resumo dos tickets. O nível padrão para os pacotes da aplicação é `INFO` e pode ser alterado, por exemplo, com `LOGGING_LEVEL_COM_EXAMPLE_GESTAO_SUPORTE=DEBUG`.
+
 ## API REST
 
 Base URL: `http://localhost:8080/api/v1/tickets`

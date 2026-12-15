@@ -1,5 +1,6 @@
 package com.example.gestao.suporte.infraestructure.web.controller;
 
+import com.example.gestao.suporte.domain.exception.EmployeeNotFoundException;
 import com.example.gestao.suporte.domain.exception.TicketNotFoundException;
 import com.example.gestao.suporte.domain.port.in.CreateTicketUseCase;
 import com.example.gestao.suporte.domain.port.in.GetTicketUseCase;
@@ -47,7 +48,11 @@ public class TicketController {
 
     @PostMapping
     public ResponseEntity<TicketResponse> create(@Valid @RequestBody CreateTicketRequest request) {
-        var created = createTicketUseCase.createTicket(request.title(), request.description());
+        var created = createTicketUseCase.createTicket(
+                request.title(),
+                request.description(),
+                request.reporterId()
+        );
         return ResponseEntity
                 .created(URI.create("/api/v1/tickets/" + created.getId()))
                 .body(TicketResponse.from(created));
@@ -77,6 +82,13 @@ public class TicketController {
     public ProblemDetail handleNotFound(TicketNotFoundException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problem.setTitle("Ticket Not Found");
+        return problem;
+    }
+
+    @ExceptionHandler(EmployeeNotFoundException.class)
+    public ProblemDetail handleEmployeeNotFound(EmployeeNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setTitle("Employee Not Found");
         return problem;
     }
 

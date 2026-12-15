@@ -29,6 +29,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 @ExtendWith(MockitoExtension.class)
 class TicketControllerTest {
 
+    private static final UUID REPORTER_ID =
+            UUID.fromString("11111111-1111-1111-1111-111111111111");
+
     @Mock
     private CreateTicketUseCase createTicketUseCase;
 
@@ -56,17 +59,18 @@ class TicketControllerTest {
 
     @Test
     void shouldCreateTicketAndReturn201WithLocationHeader() throws Exception {
-        Ticket created = Ticket.create("Erro checkout", "HTTP 500");
-        when(createTicketUseCase.createTicket("Erro checkout", "HTTP 500")).thenReturn(created);
+        Ticket created = Ticket.create("Erro checkout", "HTTP 500", REPORTER_ID);
+        when(createTicketUseCase.createTicket("Erro checkout", "HTTP 500", REPORTER_ID)).thenReturn(created);
 
         mockMvc.perform(post("/api/v1/tickets")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title": "Erro checkout", "description": "HTTP 500"}
+                                {"title": "Erro checkout", "description": "HTTP 500", "reporterId": "11111111-1111-1111-1111-111111111111"}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/api/v1/tickets/" + created.getId()))
                 .andExpect(jsonPath("$.id").value(created.getId().toString()))
+                .andExpect(jsonPath("$.reporterId").value(REPORTER_ID.toString()))
                 .andExpect(jsonPath("$.status").value("OPEN"));
     }
 
@@ -82,7 +86,7 @@ class TicketControllerTest {
 
     @Test
     void shouldListAndGetTicketById() throws Exception {
-        Ticket ticket = Ticket.create("Bug", "Descrição");
+        Ticket ticket = Ticket.create("Bug", "Descrição", REPORTER_ID);
         when(getTicketUseCase.listAll()).thenReturn(List.of(ticket));
         when(getTicketUseCase.getById(ticket.getId())).thenReturn(ticket);
 
@@ -97,7 +101,7 @@ class TicketControllerTest {
 
     @Test
     void shouldTriageTicketSuccessfully() throws Exception {
-        Ticket triaged = Ticket.create("Bug", "Descrição");
+        Ticket triaged = Ticket.create("Bug", "Descrição", REPORTER_ID);
         triaged.applyTriage(Ticket.Priority.HIGH, "Resumo IA");
         when(triageTicketUseCase.triageWithAgent(triaged.getId())).thenReturn(triaged);
 
@@ -131,7 +135,7 @@ class TicketControllerTest {
 
     @Test
     void shouldUpdateTicketAndReturn200() throws Exception {
-        Ticket ticket = Ticket.create("Título antigo", "Descrição antiga");
+        Ticket ticket = Ticket.create("Título antigo", "Descrição antiga", REPORTER_ID);
         ticket.updateDetails("Título novo", "Descrição nova");
         when(updateTicketUseCase.updateTicket(ticket.getId(), "Título novo", "Descrição nova"))
                 .thenReturn(ticket);

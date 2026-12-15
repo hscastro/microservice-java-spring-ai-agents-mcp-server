@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import com.example.gestao.suporte.domain.model.Ticket;
 import com.example.gestao.suporte.domain.port.out.TicketRepositoryPort;
+import com.example.gestao.suporte.infraestructure.persistence.entity.EmployeeJpaEntity;
 import com.example.gestao.suporte.infraestructure.persistence.entity.TicketJpaEntity;
 import com.example.gestao.suporte.infraestructure.persistence.mapper.TicketPersistenceMapper;
 import org.springframework.stereotype.Component;
@@ -13,17 +14,24 @@ import org.springframework.stereotype.Component;
 @Component
 public class TicketRepositoryAdapter implements TicketRepositoryPort {
 
-    private final com.example.gestao.suporte.infraestructure.persistence.repository.SpringDataTicketRepository jpaRepository;
+    private final SpringDataTicketRepository jpaRepository;
+    private final SpringDataEmployeeRepository employeeJpaRepository;
     private final TicketPersistenceMapper mapper;
 
-    public TicketRepositoryAdapter(com.example.gestao.suporte.infraestructure.persistence.repository.SpringDataTicketRepository jpaRepository, TicketPersistenceMapper mapper) {
+    public TicketRepositoryAdapter(
+            SpringDataTicketRepository jpaRepository,
+            SpringDataEmployeeRepository employeeJpaRepository,
+            TicketPersistenceMapper mapper
+    ) {
         this.jpaRepository = jpaRepository;
+        this.employeeJpaRepository = employeeJpaRepository;
         this.mapper = mapper;
     }
 
     @Override
     public Ticket save(Ticket ticket) {
-        TicketJpaEntity saved = jpaRepository.save(mapper.toEntity(ticket));
+        EmployeeJpaEntity reporter = employeeJpaRepository.getReferenceById(ticket.getReporterId());
+        TicketJpaEntity saved = jpaRepository.save(mapper.toEntity(ticket, reporter));
         return mapper.toDomain(saved);
     }
 

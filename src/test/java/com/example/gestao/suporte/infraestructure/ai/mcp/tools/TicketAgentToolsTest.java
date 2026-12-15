@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.UUID;
 
 import com.example.gestao.suporte.domain.model.Ticket;
 import com.example.gestao.suporte.domain.port.in.GetTicketUseCase;
@@ -18,6 +19,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class TicketAgentToolsTest {
+
+    private static final UUID REPORTER_ID =
+            UUID.fromString("11111111-1111-1111-1111-111111111111");
 
     @Mock
     private GetTicketUseCase getTicketUseCase;
@@ -37,14 +41,16 @@ class TicketAgentToolsTest {
 
     @Test
     void shouldFetchTicketDetails() {
-        Ticket ticket = Ticket.create("Erro login", "HTTP 502");
+        Ticket ticket = Ticket.create("Erro login", "HTTP 502", REPORTER_ID);
         when(getTicketUseCase.getById(ticket.getId())).thenReturn(ticket);
 
         TicketAgentTools.TicketDetails details = tools.getTicketDetails(ticket.getId());
 
         assertThat(details.id()).isEqualTo(ticket.getId());
         assertThat(details.title()).isEqualTo("Erro login");
+        assertThat(details.description()).isEqualTo("HTTP 502");
         assertThat(details.status()).isEqualTo("OPEN");
+        assertThat(details.currentPriority()).isEqualTo("MEDIUM");
     }
 
     @Test
@@ -59,7 +65,7 @@ class TicketAgentToolsTest {
 
     @Test
     void shouldSaveTicketTriageAndReturnConfirmationMessage() {
-        Ticket ticket = Ticket.create("Erro login", "HTTP 502");
+        Ticket ticket = Ticket.create("Erro login", "HTTP 502", REPORTER_ID);
         ticket.applyTriage(Ticket.Priority.HIGH, "Resumo técnico");
         when(triageTicketUseCase.applyTriageDecision(ticket.getId(), Ticket.Priority.HIGH, "Resumo técnico"))
                 .thenReturn(ticket);

@@ -68,6 +68,38 @@ Este plano consolida as próximas atividades de evolução da **Support AI API**
   - Alinhar [spec_do_sistema_desenvolvido.md](../spec/spec_do_sistema_desenvolvido.md) ao pacote real `com.example.gestao.suporte` e registrar novos requisitos (`RF-07`, `RF-08`) no TRS.
   - Revisar `spring.profiles.active: test` em `src/main/resources/application.yaml` (mover ativação do perfil `test` para `@ActiveProfiles("test")` / configuração de execução de testes, mantendo `default` pronto para execução local com `OPENAI_API_KEY`).
 
+### Atividade 6 — Relacionar Chamado ao Colaborador Responsável pela Abertura (`RF-09`) (Prioridade Alta)
+- **Objetivo**: Associar obrigatoriamente cada chamado criado a um colaborador (funcionário) da empresa, identificando o responsável pela abertura do ticket desde o domínio até a persistência, API REST e MCP.
+- **Skill de implementação**: `.agents/skills/implement-ticket-employee-link/SKILL.md`.
+- **Camadas impactadas**:
+  - **Domínio (`domain`)** (`RNF-01`):
+    - Criar entidade de domínio `Employee` (`id: UUID`, `name`, `email`, `department`, `active`, `createdAt`, `updatedAt`), exceção `EmployeeNotFoundException`, porta de saída `EmployeeRepositoryPort` e portas de entrada (`CreateEmployeeUseCase`, `GetEmployeeUseCase`).
+    - Evoluir `Ticket` para incluir `reporterId` (`UUID` obrigatório na fábrica `Ticket.create(title, description, reporterId)` e restaurado em `Ticket.restore(...)`), garantindo que todo chamado possua responsável pela abertura válido.
+    - Atualizar `CreateTicketUseCase.createTicket(String title, String description, UUID reporterId)`.
+  - **Aplicação (`application`)** (`RNF-02`):
+    - Implementar casos de uso de colaborador em `EmployeeApplicationService` com `@Transactional`.
+    - Em `TicketApplicationService.createTicket(...)`, validar existência e status ativo do colaborador via `EmployeeRepositoryPort` antes de criar e persistir o chamado (`EmployeeNotFoundException` se inexistente; `IllegalStateException` se inativo).
+  - **Infraestrutura de Persistência (`infraestructure/persistence`)**:
+    - Criar `EmployeeJpaEntity` (tabela `employees`), `SpringDataEmployeeRepository`, `EmployeePersistenceMapper` e `EmployeeRepositoryAdapter`.
+    - Adicionar coluna/relacionamento `reporter_id` (`nullable = false`, FK para `employees(id)`) em `TicketJpaEntity` e atualizar `TicketPersistenceMapper` e `TicketRepositoryAdapter`.
+  - **Infraestrutura Web (`infraestructure/web`)** (`RF-05`):
+    - Criar `EmployeeController` (`/api/v1/employees`) com `CreateEmployeeRequest` e `EmployeeResponse`.
+    - Atualizar `CreateTicketRequest` (`@NotNull UUID reporterId`), `TicketResponse` (expondo `reporterId`) e adicionar tratamento `ProblemDetail` (`404 Not Found`) para `EmployeeNotFoundException` em `TicketController`.
+  - **Infraestrutura MCP (`infraestructure/mcp`)** (`RF-06`, *opcional*):
+    - Atualizar `createSupportTicket` e `TicketSummary` em `TicketMcpTools` para receber/expor `reporterId`.
+  - **Testes (`src/test`)** (`RNF-05`):
+    - Adicionar testes em `EmployeeTest`, `TicketTest`, `EmployeeApplicationServiceTest`, `TicketApplicationServiceTest`, `EmployeeControllerTest`, `TicketControllerTest`, `TicketPersistenceMapperTest` e `TicketMcpToolsTest`, mantendo cobertura JaCoCo (`LINE >= 0.90`, `BRANCH >= 0.85`).
+
+### Atividade 7 — Publicar Chamados em Tópico Apache Kafka (`RF-10`)
+- **Objetivo**: Como requisito funcional, permitir que a API publique mensagens com os dados do chamado em um tópico Apache Kafka.
+- **Skill de implementação**: `.agents/skills/implement-ticket-kafka/SKILL.md`.
+- **Escopo**:
+  - Adicionar um container Kafka à configuração Docker do projeto para execução local.
+  - Adicionar um container de Schema Registry e configurar sua integração com o Kafka.
+  - Criar um schema Avro para representar os dados do chamado, incluindo identificador, responsável, título, descrição, status, prioridade, resumo da triagem e datas de criação e atualização.
+  - Implementar a publicação das mensagens no tópico Kafka e definir/configurar o evento que dispara a publicação e o nome do tópico.
+  - Cobrir a serialização Avro, a publicação e os cenários de falha com testes automatizados.
+
 ---
 
 ## 3. Critérios de Aceitação e Verificação
