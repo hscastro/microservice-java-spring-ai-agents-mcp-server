@@ -7,4 +7,5 @@ import java.util.UUID;
 public interface GetEmployeeUseCase {
     Employee getById(UUID id);
     List<Employee> listAll();
+    List<Employee> searchByName(String name);
 }

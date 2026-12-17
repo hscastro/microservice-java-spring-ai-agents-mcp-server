@@ -63,6 +63,17 @@ public class Employee {
         this.updatedAt = Instant.now();
     }
 
+    public void updateDetails(String name, String email, String department) {
+        String validatedName = validateText(name, "name");
+        String normalizedEmail = normalizeEmail(email);
+        String validatedDepartment = validateText(department, "department");
+
+        this.name = validatedName;
+        this.email = normalizedEmail;
+        this.department = validatedDepartment;
+        this.updatedAt = Instant.now();
+    }
+
     private static String validateText(String value, String fieldName) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(fieldName + " must not be blank");

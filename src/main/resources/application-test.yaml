@@ -2,6 +2,9 @@ app:
   knowledge:
     ingestion:
       enabled: false
+  kafka:
+    outbox:
+      enabled: false
 
 spring:
   ai:

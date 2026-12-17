@@ -17,6 +17,9 @@ Este documento define os requisitos funcionais e não funcionais da **Support AI
 | **RF-05** | Exposição via API REST | Disponibilizar endpoints HTTP sob `/api/v1/tickets` (`POST /`, `GET /`, `GET /{id}`, `PUT /{id}`, `POST /{id}/triage`) com validação de entrada e respostas em `ProblemDetail` (RFC 7807) para erros de domínio/recurso. |
 | **RF-06** | Exposição via MCP Server | Expor *tools* MCP (`createSupportTicket`, `listSupportTickets`, `runTicketTriage`, `updateSupportTicket`) sobre transporte WebMVC/SSE para consumo por clientes MCP compatíveis. |
 | **RF-07** | Atualização de Chamado | Permitir atualizar `title` e `description` de um chamado existente por `UUID`, preservando `id`, `status`, `priority`, `aiSummary` e `createdAt`, atualizando `updatedAt` e bloqueando alterações em chamados `RESOLVED` (`IllegalStateException` / HTTP `409`). |
+| **RF-09** | Colaborador Responsável pelo Chamado | Exigir `reporterId` de um colaborador existente e ativo na criação do chamado, preservando o vínculo como responsável pela abertura. |
+| **RF-10** | Publicação de Chamados via Kafka | Publicar eventos de criação, atualização e triagem no tópico `support.tickets.events`. A mensagem usa o contrato Avro `TicketChangedEvent`, a chave `ticket.id` e registro no Schema Registry. A persistência usa outbox para publicar somente depois do commit da operação de negócio, com retentativas limitadas em falhas. |
+| **RF-11** | Gerenciamento de Colaboradores | Permitir cadastrar e consultar colaboradores por ID ou nome e atualizar nome, e-mail e departamento via REST. A busca por nome é parcial e não diferencia maiúsculas de minúsculas; o e-mail deve ser único. |
 
 ---
 

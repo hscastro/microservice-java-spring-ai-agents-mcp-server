@@ -7,12 +7,14 @@ O projeto combina Arquitetura Hexagonal, Spring AI, um agente autônomo de triag
 ## Funcionalidades
 
 - Criação, atualização, consulta e listagem de tickets.
+- Cadastro, consulta, listagem, busca e atualização de colaboradores.
 - Triagem automática com OpenAI.
 - Agente que consulta os dados do ticket e runbooks internos.
 - Classificação de prioridade como `LOW`, `MEDIUM`, `HIGH` ou `CRITICAL`.
 - Resumo técnico em português e atualização persistida do ticket.
 - RAG com ingestion de runbooks/SLA em um vector store em memória.
 - Exposição de operações de tickets como ferramentas MCP.
+- Publicação de eventos de tickets em Kafka com schema Avro.
 - Banco H2 acessível por console web.
 - Testes unitários, testes de infraestrutura e relatório de cobertura JaCoCo.
 
@@ -114,24 +116,133 @@ java -jar target/demo-gestao-suporte-0.0.1-SNAPSHOT.jar --spring.profiles.active
 
 No Windows, use `mvnw.cmd` em vez de `./mvnw`.
 
+## Kafka e Schema Registry
+
+Inicie a infraestrutura local:
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+Kafka fica disponível em `localhost:9092` e o Schema Registry em `http://localhost:8081`.
+
+O evento publicado usa o tópico `support.tickets.events`, a chave UUID do chamado e o schema Avro
+`src/main/avro/ticket-changed-event.avsc`. O subject registrado é
+`support.tickets.events-value`, com compatibilidade inicial `BACKWARD`.
+
+As operações de criação, atualização e triagem persistem o evento na tabela `ticket_event_outbox`
+na mesma transação do chamado. Um scheduler publica os eventos pendentes após o commit e aplica
+retentativas limitadas em caso de falha.
+
+Variáveis configuráveis:
+
+```bash
+export KAFKA_BOOTSTRAP_SERVERS="localhost:9092"
+export SCHEMA_REGISTRY_URL="http://localhost:8081"
+```
+
+Com a aplicação em execução, acompanhe as mensagens decodificadas pelo Schema Registry:
+
+```bash
+docker compose exec schema-registry kafka-avro-console-consumer \
+  --bootstrap-server kafka:29092 \
+  --topic support.tickets.events \
+  --from-beginning \
+  --property schema.registry.url=http://schema-registry:8081
+```
+
+O consumidor mostra os eventos existentes e continua aguardando os novos. Crie, atualize ou faça
+a triagem de um ticket para gerar um evento; interrompa a leitura com `Ctrl+C`. Para conferir se o
+tópico existe, execute `docker compose exec kafka kafka-topics --bootstrap-server localhost:9092 --list`.
+
+Para encerrar:
+
+```bash
+docker compose down
+```
+
 ## Logs
 
 As requisições REST em `/api/` são registradas com método, caminho, status HTTP e duração. Respostas 4xx são logadas como `WARN`, respostas 5xx como `ERROR` e as demais como `INFO`. O serviço também registra eventos de criação, atualização e triagem; consultas detalhadas ficam em `DEBUG`.
 
 Os logs não incluem corpo da requisição/resposta, parâmetros de query, título, descrição ou resumo dos tickets. O nível padrão para os pacotes da aplicação é `INFO` e pode ser alterado, por exemplo, com `LOGGING_LEVEL_COM_EXAMPLE_GESTAO_SUPORTE=DEBUG`.
 
+A aplicação imprime os logs no terminal onde foi iniciada. Para ativar `DEBUG` durante a execução:
+
+```bash
+LOGGING_LEVEL_COM_EXAMPLE_GESTAO_SUPORTE=DEBUG \
+  ./mvnw spring-boot:run -Dspring-boot.run.arguments="--spring.profiles.active=default"
+```
+
+Os logs dos containers Kafka e Schema Registry podem ser acompanhados com:
+
+```bash
+docker compose logs -f kafka schema-registry
+```
+
 ## API REST
+
+### Colaboradores
+
+Os campos `name`, `email` e `department` são obrigatórios. Os limites são, respectivamente,
+150, 200 e 100 caracteres; `email` também deve ter formato válido. A criação retorna `201 Created`;
+e-mail já cadastrado retorna `409 Conflict`.
+
+Cadastre um colaborador:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/employees \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Maria Silva",
+    "email": "maria.silva@empresa.com",
+    "department": "Suporte"
+  }'
+```
+
+Use o `id` retornado para consultar os dados do colaborador:
+
+```bash
+curl http://localhost:8080/api/v1/employees/11111111-1111-1111-1111-111111111111
+```
+
+Busque colaboradores por nome (correspondência parcial, sem distinção entre maiúsculas e minúsculas):
+
+```bash
+curl "http://localhost:8080/api/v1/employees?name=Maria%20Silva"
+```
+
+Atualize nome, e-mail e departamento com `PUT /api/v1/employees/{id}`:
+
+```bash
+curl -X PUT http://localhost:8080/api/v1/employees/11111111-1111-1111-1111-111111111111 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Maria Souza",
+    "email": "maria.souza@empresa.com",
+    "department": "Operações"
+  }'
+```
+
+A busca por nome é parcial e não diferencia maiúsculas de minúsculas. Sem o parâmetro `name`,
+`GET /api/v1/employees` lista todos os colaboradores. A atualização retorna `200 OK`, ou `400`
+para dados inválidos, `404` para ID inexistente e `409` para e-mail já cadastrado.
 
 Base URL: `http://localhost:8080/api/v1/tickets`
 
 ### Criar ticket
+
+O `reporterId` deve ser o ID de um colaborador existente e ativo. Cadastre um colaborador
+em `POST /api/v1/employees` ou use um ID já existente; substitua o UUID do exemplo pelo ID retornado.
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/tickets \
   -H "Content-Type: application/json" \
   -d '{
     "title": "Falha no checkout",
-    "description": "Os pagamentos retornam HTTP 500 durante o checkout"
+    "description": "Os pagamentos retornam HTTP 500 durante o checkout",
+    "reporterId": "11111111-1111-1111-1111-111111111111"
   }'
 ```
 
@@ -139,6 +250,7 @@ Campos obrigatórios:
 
 - `title`: texto não vazio, máximo de 200 caracteres.
 - `description`: texto não vazio, máximo de 4000 caracteres.
+- `reporterId`: UUID de um colaborador existente e ativo.
 
 Retorno inicial:
 

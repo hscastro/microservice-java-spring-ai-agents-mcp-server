@@ -9,5 +9,7 @@ public interface EmployeeRepositoryPort {
     Employee save(Employee employee);
     Optional<Employee> findById(UUID id);
     List<Employee> findAll();
+    List<Employee> searchByName(String name);
     boolean existsByEmail(String email);
+    boolean existsByEmailAndIdNot(String email, UUID id);
 }

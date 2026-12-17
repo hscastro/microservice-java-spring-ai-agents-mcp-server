@@ -47,6 +47,44 @@ class EmployeeTest {
         assertThat(employee.getUpdatedAt()).isAfter(initialTime);
     }
 
+    @Test
+    void shouldUpdateDetailsAndPreserveIdentityAndCreationTime() {
+        Instant initialTime = Instant.parse("2026-01-01T10:00:00Z");
+        UUID id = UUID.randomUUID();
+        Employee employee = Employee.restore(
+                id,
+                "Ana Lima",
+                "ana@empresa.com",
+                "Suporte",
+                false,
+                initialTime,
+                initialTime
+        );
+
+        employee.updateDetails("  Ana Souza ", " ANA.SOUZA@EMPRESA.COM ", " Produto ");
+
+        assertThat(employee.getId()).isEqualTo(id);
+        assertThat(employee.getName()).isEqualTo("Ana Souza");
+        assertThat(employee.getEmail()).isEqualTo("ana.souza@empresa.com");
+        assertThat(employee.getDepartment()).isEqualTo("Produto");
+        assertThat(employee.isActive()).isFalse();
+        assertThat(employee.getCreatedAt()).isEqualTo(initialTime);
+        assertThat(employee.getUpdatedAt()).isAfter(initialTime);
+    }
+
+    @Test
+    void shouldNotPartiallyUpdateDetailsWhenAFieldIsInvalid() {
+        Employee employee = Employee.create("Ana Lima", "ana@empresa.com", "Suporte");
+
+        assertThatThrownBy(() -> employee.updateDetails("Ana Souza", "ana.souza@empresa.com", " "))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("department");
+
+        assertThat(employee.getName()).isEqualTo("Ana Lima");
+        assertThat(employee.getEmail()).isEqualTo("ana@empresa.com");
+        assertThat(employee.getDepartment()).isEqualTo("Suporte");
+    }
+
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"   "})

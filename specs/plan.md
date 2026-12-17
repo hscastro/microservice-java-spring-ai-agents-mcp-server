@@ -1,6 +1,6 @@
 # Plano de Novas Atividades — Support AI API
 
-Este plano consolida as próximas atividades de evolução da **Support AI API**, elaborado a partir da [Especificação Técnica de Requisitos (TRS)](./especifica_o_t_cnica_de_requisitos_trs.md) e da [Spec do Sistema Desenvolvido](../spec/spec_do_sistema_desenvolvido.md), considerando o estado atual do código em `com.example.gestao.suporte`.
+Este plano consolida as próximas atividades de evolução da **Support AI API**, elaborado a partir da [Especificação Técnica de Requisitos (TRS)](especifica_o_t_cnica_de_requisitos_trs.md) e da [Spec do Sistema Desenvolvido](spec_do_sistema_desenvolvido.md), considerando o estado atual do código em `com.example.gestao.suporte`.
 
 ---
 
@@ -15,12 +15,14 @@ Este plano consolida as próximas atividades de evolução da **Support AI API**
 | **RF-05** API REST | Parcial | Implementados `POST /`, `GET /`, `GET /{id}`, `PUT /{id}` e `POST /{id}/triage`; falta apenas **resolução** (`PATCH /api/v1/tickets/{id}/resolve`). |
 | **RF-06** MCP Server | Implementado | Tools `createSupportTicket`, `listSupportTickets`, `runTicketTriage` e `updateSupportTicket` via `spring-ai-starter-mcp-server-webmvc`. |
 | **RF-07** Atualização de Chamado | Implementado | `Ticket.updateDetails(title, description)`, `UpdateTicketUseCase`, `PUT /api/v1/tickets/{id}` e MCP `updateSupportTicket`. |
+| **RF-09** Vínculo do Colaborador ao Chamado | Implementado | Chamados exigem `reporterId` de colaborador existente e ativo; cadastro, listagem e consulta por ID de colaboradores já estão disponíveis. |
+| **RF-11** Gerenciamento de Colaboradores | Implementado | Cadastro, listagem, busca por ID e nome, e atualização dos dados cadastrais disponíveis na API REST. |
 | **RNF-01** Isolamento do Domínio | Atendido | `domain/` sem dependências de Spring, JPA ou Spring AI. |
 | **RNF-05** Cobertura JaCoCo | Configurado | Exige `LINE >= 0.90` e `BRANCH >= 0.85` em `mvn clean verify`. |
 
 ### Divergências Identificadas entre Documentação e Código
-1. **Pacote base na Spec**: [spec_do_sistema_desenvolvido.md](../spec/spec_do_sistema_desenvolvido.md) referencia `com.example.supportai`, enquanto o código utiliza `com.example.gestao.suporte` (com o pacote `infraestructure`).
-2. **Exclusão JaCoCo no `pom.xml`**: `jacoco-maven-plugin` exclui `**/SupportAiApplication.class`, enquanto a classe principal real é `DemoGestaoSuporteApplication.class`.
+1. **Pacote base na Spec**: [spec_do_sistema_desenvolvido.md](spec_do_sistema_desenvolvido.md) referencia `com.example.supportai`, enquanto o código utiliza `com.example.gestao.suporte` (com o pacote `infraestructure`).
+2. **Exclusão JaCoCo no `../pom.xml`**: `jacoco-maven-plugin` exclui `**/SupportAiApplication.class`, enquanto a classe principal real é `DemoGestaoSuporteApplication.class`.
 3. **Perfil ativo em `application.yaml`**: `spring.profiles.active: test` está definido como padrão no `application.yaml`, o que desativa a ingestão RAG (`app.knowledge.ingestion.enabled: false`) caso nenhum perfil seja informado explicitamente.
 
 ---
@@ -28,7 +30,7 @@ Este plano consolida as próximas atividades de evolução da **Support AI API**
 ## 2. Backlog Priorizado de Novas Atividades
 
 ### Atividade 1 — Skill de Implementação de Endpoints (Concluída)
-- **Objetivo**: Padronizar a criação e evolução de endpoints da Support AI API por meio de uma Workspace Skill em `.agents/skills/implement-ticket-endpoint/SKILL.md`.
+- **Objetivo**: Padronizar a criação e evolução de endpoints da Support AI API por meio de uma Workspace Skill em `../.agents/skills/implement-ticket-endpoint/SKILL.md`.
 - **Escopo**:
   - Cobrir o padrão completo da Arquitetura Hexagonal (`domain` → `application` → `infraestructure/web` → `infraestructure/persistence` → `infraestructure/mcp` → testes e JaCoCo).
   - Documentar o contrato de registro de chamado (`RF-01`: `title`, `description`, `status = OPEN`, `priority = MEDIUM`, `aiSummary = null`, `createdAt`, `updatedAt`) e o guia passo a passo para o novo endpoint **Atualizar Registro de Chamado**.
@@ -46,7 +48,7 @@ Este plano consolida as próximas atividades de evolução da **Support AI API**
     - Adicionar `@PutMapping("/{id}")` em `TicketController` retornando `200 OK` com `TicketResponse`, `400 Bad Request` em falha de validação, `404 Not Found` (`TicketNotFoundException`) e `409 Conflict` (`IllegalStateException`) no formato `ProblemDetail`.
   - **Infraestrutura MCP (`infraestructure/mcp`)** *(opcional)*:
     - Expor `@Tool updateSupportTicket(UUID ticketId, String title, String description)` em `TicketMcpTools`.
-  - **Testes (`src/test`)**:
+  - **Testes (`../src/test`)**:
     - Cobrir todos os cenários em `TicketTest`, `TicketApplicationServiceTest` e `TicketControllerTest`, mantendo cobertura JaCoCo (`LINE >= 0.90`, `BRANCH >= 0.85`).
 
 ### Atividade 3 — Novo Endpoint: Resolução de Chamado (`RF-08`) (Prioridade Média)
@@ -63,14 +65,14 @@ Este plano consolida as próximas atividades de evolução da **Support AI API**
 - **Camadas impactadas**: `GetTicketUseCase`, `TicketRepositoryPort`, `SpringDataTicketRepository`, `TicketRepositoryAdapter`, `TicketController`.
 
 ### Atividade 5 — Saneamento Técnico de Build, Configuração e Docs (Prioridade Baixa)
-- **Objetivo**: Eliminar inconsistências entre TRS, Spec, `pom.xml` e `application.yaml`:
-  - Atualizar `pom.xml` (`jacoco-maven-plugin`) trocando `**/SupportAiApplication.class` por `**/DemoGestaoSuporteApplication.class`.
-  - Alinhar [spec_do_sistema_desenvolvido.md](../spec/spec_do_sistema_desenvolvido.md) ao pacote real `com.example.gestao.suporte` e registrar novos requisitos (`RF-07`, `RF-08`) no TRS.
-  - Revisar `spring.profiles.active: test` em `src/main/resources/application.yaml` (mover ativação do perfil `test` para `@ActiveProfiles("test")` / configuração de execução de testes, mantendo `default` pronto para execução local com `OPENAI_API_KEY`).
+- **Objetivo**: Eliminar inconsistências entre TRS, Spec, `../pom.xml` e `application.yaml`:
+  - Atualizar `../pom.xml` (`jacoco-maven-plugin`) trocando `**/SupportAiApplication.class` por `**/DemoGestaoSuporteApplication.class`.
+  - Alinhar [spec_do_sistema_desenvolvido.md](spec_do_sistema_desenvolvido.md) ao pacote real `com.example.gestao.suporte` e registrar novos requisitos (`RF-07`, `RF-08`) no TRS.
+  - Revisar `spring.profiles.active: test` em `../src/main/resources/application.yaml` (mover ativação do perfil `test` para `@ActiveProfiles("test")` / configuração de execução de testes, mantendo `default` pronto para execução local com `OPENAI_API_KEY`).
 
 ### Atividade 6 — Relacionar Chamado ao Colaborador Responsável pela Abertura (`RF-09`) (Prioridade Alta)
 - **Objetivo**: Associar obrigatoriamente cada chamado criado a um colaborador (funcionário) da empresa, identificando o responsável pela abertura do ticket desde o domínio até a persistência, API REST e MCP.
-- **Skill de implementação**: `.agents/skills/implement-ticket-employee-link/SKILL.md`.
+- **Skill de implementação**: `../.agents/skills/implement-ticket-employee-link/SKILL.md`.
 - **Camadas impactadas**:
   - **Domínio (`domain`)** (`RNF-01`):
     - Criar entidade de domínio `Employee` (`id: UUID`, `name`, `email`, `department`, `active`, `createdAt`, `updatedAt`), exceção `EmployeeNotFoundException`, porta de saída `EmployeeRepositoryPort` e portas de entrada (`CreateEmployeeUseCase`, `GetEmployeeUseCase`).
@@ -87,24 +89,50 @@ Este plano consolida as próximas atividades de evolução da **Support AI API**
     - Atualizar `CreateTicketRequest` (`@NotNull UUID reporterId`), `TicketResponse` (expondo `reporterId`) e adicionar tratamento `ProblemDetail` (`404 Not Found`) para `EmployeeNotFoundException` em `TicketController`.
   - **Infraestrutura MCP (`infraestructure/mcp`)** (`RF-06`, *opcional*):
     - Atualizar `createSupportTicket` e `TicketSummary` em `TicketMcpTools` para receber/expor `reporterId`.
-  - **Testes (`src/test`)** (`RNF-05`):
+  - **Testes (`../src/test`)** (`RNF-05`):
     - Adicionar testes em `EmployeeTest`, `TicketTest`, `EmployeeApplicationServiceTest`, `TicketApplicationServiceTest`, `EmployeeControllerTest`, `TicketControllerTest`, `TicketPersistenceMapperTest` e `TicketMcpToolsTest`, mantendo cobertura JaCoCo (`LINE >= 0.90`, `BRANCH >= 0.85`).
 
 ### Atividade 7 — Publicar Chamados em Tópico Apache Kafka (`RF-10`)
 - **Objetivo**: Como requisito funcional, permitir que a API publique mensagens com os dados do chamado em um tópico Apache Kafka.
-- **Skill de implementação**: `.agents/skills/implement-ticket-kafka/SKILL.md`.
+- **Skill de implementação**: `../.agents/skills/implement-ticket-kafka/SKILL.md`.
 - **Escopo**:
   - Adicionar um container Kafka à configuração Docker do projeto para execução local.
   - Adicionar um container de Schema Registry e configurar sua integração com o Kafka.
   - Criar um schema Avro para representar os dados do chamado, incluindo identificador, responsável, título, descrição, status, prioridade, resumo da triagem e datas de criação e atualização.
   - Implementar a publicação das mensagens no tópico Kafka e definir/configurar o evento que dispara a publicação e o nome do tópico.
   - Cobrir a serialização Avro, a publicação e os cenários de falha com testes automatizados.
+- **Contrato definido**:
+  - Evento: `TicketChangedEvent`.
+  - Tópico: `support.tickets.events`.
+  - Chave: `ticket.id` em UUID string.
+  - Subject: `support.tickets.events-value`.
+  - Compatibilidade: `BACKWARD`.
+- **Implementação**:
+  - Kafka e Schema Registry configurados no Docker Compose.
+  - Schema Avro em `src/main/avro/ticket-changed-event.avsc`.
+  - Publicação assíncrona por outbox após criação, atualização e triagem.
+
+### Atividade 8 — Gerenciar Dados de Colaboradores (`RF-11`) (Concluída)
+- **Objetivo**: Completar as operações REST de colaboradores com busca por nome e edição dos dados cadastrais, mantendo o cadastro, a listagem e a consulta por ID existentes.
+- **Task detalhada**: [task-gerenciamento-colaboradores.md](task-gerenciamento-colaboradores.md).
+- **Contrato REST proposto**:
+  - `POST /api/v1/employees`: cadastrar colaborador (já implementado).
+  - `GET /api/v1/employees/{id}`: buscar por ID (já implementado).
+  - `GET /api/v1/employees?name={name}`: buscar por nome; sem `name`, manter a listagem atual.
+  - `PUT /api/v1/employees/{id}`: editar nome, e-mail e departamento.
+- **Regras**:
+  - A busca por nome deve ignorar maiúsculas/minúsculas e aceitar correspondência parcial, após remover espaços excedentes da consulta.
+  - A atualização valida os campos e preserva `id`, `createdAt` e `active`, atualizando `updatedAt`.
+  - O e-mail continua único; duplicidade retorna `409 Conflict`, colaborador inexistente retorna `404 Not Found` e entrada inválida retorna `400 Bad Request`, com `ProblemDetail`.
+- **Camadas impactadas**: domínio (`Employee.updateDetails`), portas de entrada e saída, `EmployeeApplicationService`, repositório JPA/adaptador, `EmployeeController` e DTOs de atualização.
+- **Testes**: domínio, aplicação, persistência e controller, incluindo busca sem resultados, nome parcial sem distinção de caixa, atualização válida, validação, e-mail duplicado e ID inexistente; manter as metas JaCoCo existentes.
+- **Implementação**: busca parcial normalizada, `PUT /api/v1/employees/{id}`, unicidade do e-mail excluindo o colaborador atual, erros REST e documentação atualizados.
 
 ---
 
 ## 3. Critérios de Aceitação e Verificação
 
-1. **Isolamento Hexagonal (`RNF-01`)**: Nenhum import de `org.springframework.*`, `jakarta.persistence.*` ou `org.springframework.ai.*` dentro de `src/main/java/com/example/gestao/suporte/domain/`.
+1. **Isolamento Hexagonal (`RNF-01`)**: Nenhum import de `org.springframework.*`, `jakarta.persistence.*` ou `org.springframework.ai.*` dentro de `../src/main/java/com/example/gestao/suporte/domain`.
 2. **Integridade Transacional (`RNF-02`)**: Escritas anotadas com `@Transactional`; chamadas ao LLM fora de transações de banco.
 3. **Qualidade e Cobertura (`RNF-05`)**: Execução de `./mvnw clean verify` com 100% dos testes passando e métricas JaCoCo `LINE >= 0.90` e `BRANCH >= 0.85`.
-4. **Atualização Documental**: Toda entrega de novo endpoint deve atualizar o TRS (`docs/especifica_o_t_cnica_de_requisitos_trs.md`), a Spec (`spec/spec_do_sistema_desenvolvido.md`) e o `README.md`.
+4. **Atualização Documental**: Toda entrega de novo endpoint deve atualizar o TRS (`especifica_o_t_cnica_de_requisitos_trs.md`), a Spec (`spec_do_sistema_desenvolvido.md`) e o `../README.md`.

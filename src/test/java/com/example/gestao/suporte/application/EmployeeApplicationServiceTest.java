@@ -88,4 +88,76 @@ class EmployeeApplicationServiceTest {
 
         assertThat(service.listAll()).hasSize(2);
     }
+
+    @Test
+    void shouldSearchEmployeesByNormalizedName() {
+        List<Employee> matches = List.of(Employee.create("Maria Silva", "maria@empresa.com", "Suporte"));
+        when(employeeRepository.searchByName("Maria Silva")).thenReturn(matches);
+
+        assertThat(service.searchByName("  Maria   Silva  ")).isEqualTo(matches);
+    }
+
+    @Test
+    void shouldListAllEmployeesWhenNameIsBlank() {
+        List<Employee> employees = List.of(Employee.create("Maria", "maria@empresa.com", "Suporte"));
+        when(employeeRepository.findAll()).thenReturn(employees);
+
+        assertThat(service.searchByName("   ")).isEqualTo(employees);
+        verify(employeeRepository).findAll();
+    }
+
+    @Test
+    void shouldUpdateEmployeeAndAllowKeepingItsOwnEmail() {
+        Employee employee = Employee.create("Maria", "maria@empresa.com", "Suporte");
+        when(employeeRepository.findById(employee.getId())).thenReturn(Optional.of(employee));
+        when(employeeRepository.existsByEmailAndIdNot("maria@empresa.com", employee.getId())).thenReturn(false);
+        when(employeeRepository.save(any(Employee.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Employee updated = service.updateEmployee(
+                employee.getId(),
+                "Maria Silva",
+                "MARIA@EMPRESA.COM",
+                "Operações"
+        );
+
+        assertThat(updated.getName()).isEqualTo("Maria Silva");
+        assertThat(updated.getEmail()).isEqualTo("maria@empresa.com");
+        assertThat(updated.getDepartment()).isEqualTo("Operações");
+        verify(employeeRepository).existsByEmailAndIdNot("maria@empresa.com", employee.getId());
+        verify(employeeRepository).save(employee);
+    }
+
+    @Test
+    void shouldRejectUpdatingEmployeeToAnotherEmployeesEmail() {
+        Employee employee = Employee.create("Maria", "maria@empresa.com", "Suporte");
+        when(employeeRepository.findById(employee.getId())).thenReturn(Optional.of(employee));
+        when(employeeRepository.existsByEmailAndIdNot("other@empresa.com", employee.getId())).thenReturn(true);
+
+        assertThatThrownBy(() -> service.updateEmployee(
+                employee.getId(),
+                "Maria",
+                "other@empresa.com",
+                "Suporte"
+        ))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Employee email already registered");
+
+        verify(employeeRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldThrowEmployeeNotFoundWhenUpdatingMissingEmployee() {
+        UUID missingId = UUID.randomUUID();
+        when(employeeRepository.findById(missingId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.updateEmployee(
+                missingId,
+                "Maria",
+                "maria@empresa.com",
+                "Suporte"
+        ))
+                .isInstanceOf(EmployeeNotFoundException.class);
+
+        verify(employeeRepository, never()).save(any());
+    }
 }

@@ -46,14 +46,28 @@ class EmployeeRepositoryAdapterTest {
     @Test
     void shouldFindByIdListAllAndCheckExistsByEmail() {
         Employee employee = Employee.create("Bruno", "bruno@empresa.com", "TI");
+        Employee matching = Employee.create("Bruno Santos", "bruno.santos@empresa.com", "TI");
         EmployeeJpaEntity entity = mapper.toEntity(employee);
+        EmployeeJpaEntity matchingEntity = mapper.toEntity(matching);
 
         when(jpaRepository.findById(employee.getId())).thenReturn(Optional.of(entity));
         when(jpaRepository.findAll()).thenReturn(List.of(entity));
+        when(jpaRepository.findByNameContainingIgnoreCase("Bruno")).thenReturn(List.of(entity, matchingEntity));
         when(jpaRepository.existsByEmail("bruno@empresa.com")).thenReturn(true);
+        when(jpaRepository.existsByEmailAndIdNot("bruno@empresa.com", employee.getId())).thenReturn(false);
 
         assertThat(adapter.findById(employee.getId())).isPresent();
         assertThat(adapter.findAll()).hasSize(1);
+        assertThat(adapter.searchByName("Bruno")).extracting(Employee::getName)
+                .containsExactly("Bruno", "Bruno Santos");
         assertThat(adapter.existsByEmail("bruno@empresa.com")).isTrue();
+        assertThat(adapter.existsByEmailAndIdNot("bruno@empresa.com", employee.getId())).isFalse();
+    }
+
+    @Test
+    void shouldReturnNoEmployeesWhenNameSearchHasNoMatches() {
+        when(jpaRepository.findByNameContainingIgnoreCase("missing")).thenReturn(List.of());
+
+        assertThat(adapter.searchByName("missing")).isEmpty();
     }
 }

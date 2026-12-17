@@ -9,6 +9,8 @@ import com.example.gestao.suporte.domain.port.in.GetTicketUseCase;
 import com.example.gestao.suporte.domain.port.in.TriageTicketUseCase;
 import com.example.gestao.suporte.domain.port.in.UpdateTicketUseCase;
 import com.example.gestao.suporte.domain.port.out.EmployeeRepositoryPort;
+import com.example.gestao.suporte.domain.port.out.TicketEvent;
+import com.example.gestao.suporte.domain.port.out.TicketOutboxPort;
 import com.example.gestao.suporte.domain.port.out.TicketRepositoryPort;
 import com.example.gestao.suporte.infraestructure.ai.agents.SupportTriageAgent;
 import org.slf4j.Logger;
@@ -16,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 
 
 import java.util.List;
@@ -29,15 +32,27 @@ public class TicketApplicationService implements CreateTicketUseCase, GetTicketU
     private final TicketRepositoryPort ticketRepository;
     private final EmployeeRepositoryPort employeeRepository;
     private final SupportTriageAgent triageAgent;
+    private final TicketOutboxPort ticketOutbox;
 
     public TicketApplicationService(
             TicketRepositoryPort ticketRepository,
             EmployeeRepositoryPort employeeRepository,
             @Lazy SupportTriageAgent triageAgent
     ) {
+        this(ticketRepository, employeeRepository, triageAgent, null);
+    }
+
+    @Autowired
+    public TicketApplicationService(
+            TicketRepositoryPort ticketRepository,
+            EmployeeRepositoryPort employeeRepository,
+            @Lazy SupportTriageAgent triageAgent,
+            TicketOutboxPort ticketOutbox
+    ) {
         this.ticketRepository = ticketRepository;
         this.employeeRepository = employeeRepository;
         this.triageAgent = triageAgent;
+        this.ticketOutbox = ticketOutbox;
     }
 
     @Override
@@ -54,6 +69,7 @@ public class TicketApplicationService implements CreateTicketUseCase, GetTicketU
         }
         Ticket ticket = Ticket.create(title, description, reporter.getId());
         Ticket created = ticketRepository.save(ticket);
+        saveOutboxEvent(created);
         logger.info("Created ticket id={}", created.getId());
         return created;
     }
@@ -109,6 +125,7 @@ public class TicketApplicationService implements CreateTicketUseCase, GetTicketU
             throw exception;
         }
         Ticket updated = ticketRepository.save(ticket);
+        saveOutboxEvent(updated);
         logger.info("Applied triage decision for ticket id={} priority={}", ticketId, priority);
         return updated;
     }
@@ -124,7 +141,25 @@ public class TicketApplicationService implements CreateTicketUseCase, GetTicketU
             throw exception;
         }
         Ticket updated = ticketRepository.save(ticket);
+        saveOutboxEvent(updated);
         logger.info("Updated ticket id={}", id);
         return updated;
+    }
+
+    private void saveOutboxEvent(Ticket ticket) {
+        if (ticketOutbox == null) {
+            return;
+        }
+        ticketOutbox.save(new TicketEvent(
+                ticket.getId(),
+                ticket.getReporterId(),
+                ticket.getTitle(),
+                ticket.getDescription(),
+                ticket.getStatus().name(),
+                ticket.getPriority().name(),
+                ticket.getAiSummary(),
+                ticket.getCreatedAt(),
+                ticket.getUpdatedAt()
+        ));
     }
 }

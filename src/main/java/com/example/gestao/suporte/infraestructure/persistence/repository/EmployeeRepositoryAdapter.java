@@ -40,7 +40,17 @@ public class EmployeeRepositoryAdapter implements EmployeeRepositoryPort {
     }
 
     @Override
+    public List<Employee> searchByName(String name) {
+        return jpaRepository.findByNameContainingIgnoreCase(name).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
     public boolean existsByEmail(String email) {
         return jpaRepository.existsByEmail(email);
+    }
+
+    @Override
+    public boolean existsByEmailAndIdNot(String email, UUID id) {
+        return jpaRepository.existsByEmailAndIdNot(email, id);
     }
 }
