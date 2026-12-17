@@ -30,11 +30,29 @@ spring:
       server:
         name: support-ticket-mcp-server
         version: 1.0.0
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: io.confluent.kafka.serializers.KafkaAvroSerializer
+    properties:
+      schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
 
 server:
   port: 8080
+
+logging:
+  level:
+    com.example.gestao.suporte: INFO
 
 app:
   knowledge:
     ingestion:
       enabled: true
+  kafka:
+    outbox:
+      enabled: true
+      fixed-delay-ms: 1000
+      max-attempts: 10
+  messaging:
+    ticket-topic: support.tickets.events

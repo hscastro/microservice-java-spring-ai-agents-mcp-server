@@ -5,7 +5,10 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
@@ -17,6 +20,10 @@ public class TicketJpaEntity {
 
     @Id
     private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "reporter_id", nullable = false, updatable = false)
+    private EmployeeJpaEntity reporter;
 
     @Column(nullable = false)
     private String title;
@@ -45,6 +52,7 @@ public class TicketJpaEntity {
 
     public TicketJpaEntity(
             UUID id,
+            EmployeeJpaEntity reporter,
             String title,
             String description,
             Ticket.Status status,
@@ -54,6 +62,7 @@ public class TicketJpaEntity {
             Instant updatedAt
     ) {
         this.id = id;
+        this.reporter = reporter;
         this.title = title;
         this.description = description;
         this.status = status;
@@ -64,6 +73,7 @@ public class TicketJpaEntity {
     }
 
     public UUID getId() { return id; }
+    public EmployeeJpaEntity getReporter() { return reporter; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }
     public Ticket.Status getStatus() { return status; }
